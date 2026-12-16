@@ -18,9 +18,14 @@
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <script>
-/* GTM：本番ドメイン(*.tenmu.jp)でだけ読み込む。⚠12/14 天野さん判断：愛甲さんが「フォーム送信→Meta Purchase」を直すまでOFF。直ったら GTM_ON=true に */
+/* GTM：本番ドメイン(*.tenmu.jp)でだけ読み込む。⚠12/14 天野さん判断：愛甲さんが「フォーム送信→Meta Purchase」を直すまでOFF。直ったら GTM_ON=true に。
+   ⚠GTMに切り替えるときは、下の GA4直入れ(GA4_ID) を必ず消す（GA4が二重に数えられる） */
 var GTM_ON=false;
 window.dataLayer=window.dataLayer||[];
+/* GA4直入れ：12/16 天野さん判断。GTMを止めている間だけ。Metaには何も送らない。本番ドメインでだけ読む */
+var GA4_ID='G-665WKWCWQ9';
+function gtag(){window.dataLayer.push(arguments)}
+if(!GTM_ON&&/(^|\.)tenmu\.jp$/.test(location.hostname)){var g=document.createElement('script');g.async=true;g.src='https://www.googletagmanager.com/gtag/js?id='+GA4_ID;document.head.appendChild(g);gtag('js',new Date());gtag('config',GA4_ID);}
 if(GTM_ON&&/(^|\.)tenmu\.jp$/.test(location.hostname)){(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','GTM-PZRLV4L');}
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -631,7 +636,7 @@ footer a{text-decoration:none}footer a:hover{color:#fff}
 <script>
 (function(){
   var LP='lp4_norikae';
-  function push(o){o.lp=LP;window.dataLayer.push(o)}
+  function push(o){o.lp=LP;window.dataLayer.push(o);if(!GTM_ON){var e=o.event,p={};for(var k in o){if(k!=='event')p[k]=o[k]}gtag('event',e,p)}}
   document.querySelectorAll('.js-contact').forEach(function(a){a.addEventListener('click',function(){push({event:'cta_contact',cta_position:a.dataset.pos})})});
   document.querySelectorAll('.js-material').forEach(function(a){a.addEventListener('click',function(){push({event:'cta_material',cta_position:a.dataset.pos})})});
 
