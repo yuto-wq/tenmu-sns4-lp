@@ -18,9 +18,8 @@
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <script>
-/* GTM：本番ドメイン(*.tenmu.jp)でだけ読み込む。⚠12/14 天野さん判断：愛甲さんが「フォーム送信→Meta Purchase」を直すまでOFF。直ったら GTM_ON=true に。
-   ⚠GTMに切り替えるときは、下の GA4直入れ(GA4_ID) を必ず消す（GA4が二重に数えられる） */
-var GTM_ON=false;
+/* GTM：本番ドメイン(*.tenmu.jp)でだけ読み込む。GTM_ON=false に戻すと、下のGA4直入れだけの状態に戻る */
+var GTM_ON=true;
 window.dataLayer=window.dataLayer||[];
 /* GA4直入れ：12/16 天野さん判断。GTMを止めている間だけ。Metaには何も送らない。本番ドメインでだけ読む */
 var GA4_ID='G-665WKWCWQ9';
@@ -410,7 +409,7 @@ footer a{text-decoration:none}footer a:hover{color:#fff}
 </style>
 </head>
 <body>
-<!-- GTM noscript（GTM_ONと一緒に戻す）<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-PZRLV4L" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript> -->
+<!-- GTM noscript（使わない。GTM_ON=false で完全に止まるように外してある）<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-PZRLV4L" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript> -->
 
 <header class="hd" id="hd">
   <div class="wrap">
@@ -636,7 +635,9 @@ footer a{text-decoration:none}footer a:hover{color:#fff}
 <script>
 (function(){
   var LP='lp4_norikae';
-  function push(o){o.lp=LP;window.dataLayer.push(o);if(!GTM_ON){var e=o.event,p={};for(var k in o){if(k!=='event')p[k]=o[k]}gtag('event',e,p)}}
+  /* 送信成功の合図は lp_form_success（GTMのトリガーと同じ名前）。form_submit はGoogleのタグが自動で出す名前と重なり、二重・三重に数えられるので使わない */
+  function push(o){var e=o.event,p={lp:LP};for(var k in o){if(k!=='event')p[k]=o[k]}
+    o.lp=LP;window.dataLayer.push(o);if(GTM_ON){if(e==='lp_form_success')return;p.send_to=GA4_ID}gtag('event',e,p)}
   document.querySelectorAll('.js-contact').forEach(function(a){a.addEventListener('click',function(){push({event:'cta_contact',cta_position:a.dataset.pos})})});
   document.querySelectorAll('.js-material').forEach(function(a){a.addEventListener('click',function(){push({event:'cta_material',cta_position:a.dataset.pos})})});
 
@@ -661,7 +662,7 @@ footer a{text-decoration:none}footer a:hover{color:#fff}
       ['utm_source','utm_medium','utm_campaign','utm_content','utm_term','gclid','fbclid'].forEach(function(k){if(q.get(k))data[k]=q.get(k)});
       btn.disabled=true;btn.textContent='送信中…';
       (FORM_ENDPOINT?fetch(FORM_ENDPOINT,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(data)}):Promise.reject(0)).then(function(r){return r.json().catch(function(){return{ok:false}}).then(function(j){if(!r.ok||!j.ok)throw 0;
-        f.reset();out.className='msg ok';out.textContent='送信しました。担当者からのご連絡をお待ちください。';btn.textContent='送信しました';push({event:'form_submit'});
+        f.reset();out.className='msg ok';out.textContent='送信しました。担当者からのご連絡をお待ちください。';btn.textContent='送信しました';push({event:'lp_form_success'});
       })}).catch(function(){btn.disabled=false;btn.textContent='送信する';out.className='msg ng';out.textContent='送信できませんでした。時間をおいてもう一度お試しいただくか、info@tenmu.jp へメールでご連絡ください。'});
     });
   })();
