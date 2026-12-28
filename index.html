@@ -591,7 +591,7 @@ footer a{text-decoration:none}footer a:hover{color:#fff}
   <div class="wrap">
     <h2 class="h2">お問い合わせ</h2>
     <p class="lead">内容を確認のうえ、担当者からメールでご連絡します。</p>
-    <form class="cform" id="cform" novalidate>
+    <form class="cform" id="cform" method="post" novalidate>
       <div class="row2">
         <div><label for="f-company">会社名<span class="req">必須</span></label><input type="text" id="f-company" name="company" required autocomplete="organization"></div>
         <div><label for="f-name">お名前<span class="req">必須</span></label><input type="text" id="f-name" name="name" required autocomplete="name"></div>
@@ -637,7 +637,8 @@ footer a{text-decoration:none}footer a:hover{color:#fff}
   var LP='lp4_norikae';
   /* 送信成功の合図は lp_form_success（GTMのトリガーと同じ名前）。form_submit はGoogleのタグが自動で出す名前と重なり、二重・三重に数えられるので使わない */
   function push(o){var e=o.event,p={lp:LP};for(var k in o){if(k!=='event')p[k]=o[k]}
-    o.lp=LP;window.dataLayer.push(o);if(GTM_ON){if(e==='lp_form_success')return;p.send_to=GA4_ID}gtag('event',e,p)}
+    o.lp=LP;window.dataLayer.push(o);if(GTM_ON){if(e==='lp_form_success')return;p.send_to=GA4_ID}
+    if(p.eventCallback){p.event_callback=p.eventCallback;p.event_timeout=p.eventTimeout;delete p.eventCallback;delete p.eventTimeout}gtag('event',e,p)}
   document.querySelectorAll('.js-contact').forEach(function(a){a.addEventListener('click',function(){push({event:'cta_contact',cta_position:a.dataset.pos})})});
   document.querySelectorAll('.js-material').forEach(function(a){a.addEventListener('click',function(){push({event:'cta_material',cta_position:a.dataset.pos})})});
 
@@ -651,19 +652,35 @@ footer a{text-decoration:none}footer a:hover{color:#fff}
 
   /* contact form（送信先＝Google Apps Script。form-backend/README.md 参照） */
   var FORM_ENDPOINT='https://script.google.com/a/macros/tenmu.jp/s/AKfycbw0-5-G4TbgSG7AIE8gkcPZGVInA-aS8Ik3oANSA5qS_WxITLbYhwyOdIR4bLUiDUk/exec';
-  (function(){var f=document.getElementById('cform');if(!f)return;var out=document.getElementById('f-msg-out'),btn=document.getElementById('f-submit'),t0=Date.now();
+  (function(){var f=document.getElementById('cform');if(!f)return;var out=document.getElementById('f-msg-out'),btn=document.getElementById('f-submit'),t0=Date.now(),busy=false,sent=false;
+    /* 送信完了ページ。URLに thanks を入れない（GTMに「URLに thanks を含むページを開いたら問い合わせ1件」のトリガーがあり、二重に数えるため） */
+    var SENT_URL='sent/';
+    /* 計測を送り終えてから移る：GTMの完了の知らせ＋最低1秒。知らせが来なくても2.5秒で移る（計測が止められている環境でも必ず移る） */
+    function finish(mail,accepted){var done=false,ready=false,min=false;
+      function go(){if(done)return;done=true;sent=true;location.assign(SENT_URL)}
+      function check(){if(ready&&min)go()}
+      setTimeout(function(){min=true;check()},1000);setTimeout(go,2500);
+      /* 受け口が「受け付けなかった」と返した分と、同じタブ・同じアドレスで10分以内の2通目は数えない（受け口も2通目は届けない）。アドレスそのものは残さず、短い番号にして比べる */
+      var h=0;for(var i=0;i<mail.length;i++)h=(h*31+mail.charCodeAt(i))|0;
+      var key='lp_sent_'+h,last=0;try{last=+sessionStorage.getItem(key)||0}catch(x){}
+      if(accepted===false||Date.now()-last<600000){ready=true;check();return}
+      try{sessionStorage.setItem(key,Date.now())}catch(x){}
+      try{push({event:'lp_form_success',eventCallback:function(id){if(!id||id==='GTM-PZRLV4L'){ready=true;check()}},eventTimeout:2000})}catch(x){ready=true;check()}
+    }
+    /* 完了ページから「戻る」で帰ってきた時、ボタンを元に戻す */
+    window.addEventListener('pageshow',function(e){if(e.persisted&&sent){busy=sent=false;btn.disabled=false;btn.textContent='送信する';out.className='msg';out.textContent=''}});
     var q=new URLSearchParams(location.search);
-    f.addEventListener('submit',function(e){e.preventDefault();out.className='msg';out.textContent='';
+    f.addEventListener('submit',function(e){e.preventDefault();if(busy)return;out.className='msg';out.textContent='';
       var req=['company','name','email','topic'];for(var i=0;i<req.length;i++){var el=f.elements[req[i]];if(!el.value.trim()){out.className='msg ng';out.textContent='必須の項目を入力してください。';el.focus();return}}
       if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.elements.email.value.trim())){out.className='msg ng';out.textContent='メールアドレスの形式を確認してください。';f.elements.email.focus();return}
       if(!f.elements.agree.checked){out.className='msg ng';out.textContent='プライバシーポリシーへの同意が必要です。';return}
       var data={lp:LP,page:location.href.split('?')[0],referrer:document.referrer||'',elapsed:Date.now()-t0};
       ['company','name','email','tel','topic','instagram','message','website'].forEach(function(k){data[k]=(f.elements[k].value||'').trim()});
       ['utm_source','utm_medium','utm_campaign','utm_content','utm_term','gclid','fbclid'].forEach(function(k){if(q.get(k))data[k]=q.get(k)});
-      btn.disabled=true;btn.textContent='送信中…';
-      (FORM_ENDPOINT?fetch(FORM_ENDPOINT,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(data)}):Promise.reject(0)).then(function(r){return r.json().catch(function(){return{ok:false}}).then(function(j){if(!r.ok||!j.ok)throw 0;
-        f.reset();out.className='msg ok';out.textContent='送信しました。担当者からのご連絡をお待ちください。';btn.textContent='送信しました';push({event:'lp_form_success'});
-      })}).catch(function(){btn.disabled=false;btn.textContent='送信する';out.className='msg ng';out.textContent='送信できませんでした。時間をおいてもう一度お試しいただくか、info@tenmu.jp へメールでご連絡ください。'});
+      busy=true;btn.disabled=true;btn.textContent='送信中…';out.textContent='送信しています。このままお待ちください。';
+      (FORM_ENDPOINT?fetch(FORM_ENDPOINT,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(data)}):Promise.reject(0)).then(function(r){return r.json().catch(function(){return{ok:false}}).then(function(j){if(!r.ok||j.ok!==true)throw 0;
+        f.reset();out.className='msg ok';out.textContent='送信しました。担当者からのご連絡をお待ちください。';btn.textContent='送信しました';finish(data.email.toLowerCase(),j.accepted);
+      })}).catch(function(){busy=false;btn.disabled=false;btn.textContent='送信する';out.className='msg ng';out.textContent='送信できませんでした。時間をおいてもう一度お試しいただくか、info@tenmu.jp へメールでご連絡ください。'});
     });
   })();
 
